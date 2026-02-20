@@ -1,0 +1,27 @@
+Your Kubernetes control-plane has initialized successfully!
+
+To start using your cluster, you need to run the following as a regular user:
+
+  mkdir -p $HOME/.kube
+  sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+  sudo chown $(id -u):$(id -g) $HOME/.kube/config
+
+Alternatively, if you are the root user, you can run:
+
+  export KUBECONFIG=/etc/kubernetes/admin.conf
+
+You should now deploy a pod network to the cluster.
+Run "kubectl apply -f [podnetwork].yaml" with one of the options listed at:
+  https://kubernetes.io/docs/concepts/cluster-administration/addons/
+
+Then you can join any number of worker nodes by running the following on each as root:
+
+kubeadm join 172.31.12.186:6443 --token cxjrb4.7b6hkwd8s9xm9z0w \
+        --discovery-token-ca-cert-hash sha256:5e322949bcd0787aec6de58adc965a82485b760f198f846dff037489145494ae
+root@ip-172-31-12-186:~# cd /etc/docker/
+root@ip-172-31-12-186:/etc/docker# ls
+root@ip-172-31-12-186:/etc/docker# client_loop: send disconnect: Connection reset
+
+
+
+kubeadm join 172.31.12.186:6443 --token cxjrb4.7b6hkwd8s9xm9z0w \ --discovery-token-ca-cert-hash sha256:5e322949bcd0787aec6de58adc965a82485b760f198f846dff037489145494ae

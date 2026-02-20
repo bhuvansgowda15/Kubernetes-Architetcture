@@ -1,0 +1,193 @@
+K8S INSTALLATION
+
+1)launch t2 medium ubuntu 22.04 version instance with 2core cpu 4gb ram  - For master node only - Give name as k8s-Master
+2)launch ubuntu 22.04 version instance with t2 micro only - For worker node- Launch 2 worker nodes - Give name as Worker1 and Worker2
+3)Open All Traffic in Master and worker nodes
+4)login as root user in all the three nodes : sudo -i
+5)Run this command in all the three nodes
+
+  1) git clone https://github.com/techiescamp/kubeadm-scripts
+  2) cd kubeadm-scripts
+  3) cd scripts
+  4) Run the script in all the three nodes --- ./common.sh
+  5) Run the script in only Master node -- ./master.sh
+         Before running master file, edit the master file as join key script is missing in it. vi to master file, delete all content and paste the below content:
+---
+#!/bin/bash
+#
+# Setup for Control Plane (Master) servers
+
+set -euxo pipefail
+
+# If you need public access to API server using the servers Public IP address, change PUBLIC_IP_ACCESS to true.
+
+PUBLIC_IP_ACCESS="false"
+NODENAME=$(hostname -s)
+POD_CIDR="192.168.0.0/16"
+
+# Pull required images
+
+sudo kubeadm config images pull
+
+# Initialize kubeadm based on PUBLIC_IP_ACCESS
+
+if [[ "$PUBLIC_IP_ACCESS" == "false" ]]; then
+
+    MASTER_PRIVATE_IP=$(ip addr show eth1 | awk '/inet / {print $2}' | cut -d/ -f1)
+    sudo kubeadm init --apiserver-advertise-address="$MASTER_PRIVATE_IP" --apiserver-cert-extra-sans="$MASTER_PRIVATE_IP" --pod-network-cidr="$POD_CIDR" --node-name "$NODENAME" --ignore-preflight-errors Swap
+
+elif [[ "$PUBLIC_IP_ACCESS" == "true" ]]; then
+
+    MASTER_PUBLIC_IP=$(curl ifconfig.me && echo "")
+    sudo kubeadm init --control-plane-endpoint="$MASTER_PUBLIC_IP" --apiserver-cert-extra-sans="$MASTER_PUBLIC_IP" --pod-network-cidr="$POD_CIDR" --node-name "$NODENAME" --ignore-preflight-errors Swap
+
+else
+    echo "Error: MASTER_PUBLIC_IP has an invalid value: $PUBLIC_IP_ACCESS"
+    exit 1
+fi
+
+# Capture the join command for worker nodes to join the cluster
+JOIN_COMMAND=$(kubeadm token create --print-join-command)
+echo "Use the following command to join worker nodes to the cluster:"
+echo "$JOIN_COMMAND"
+
+# Configure kubeconfig
+
+mkdir -p "$HOME"/.kube
+sudo cp -i /etc/kubernetes/admin.conf "$HOME"/.kube/config
+sudo chown "$(id -u)":"$(id -g)" "$HOME"/.kube/config
+
+# Install Calico Network Plugin
+
+kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
+---
+  6) copy the join key into your notepad
+  7) Run this command in master node - kubectl get nodes
+  8) paste the join key in two worker node
+  9) Run this command in master node - kubectl get nodes  - and nodes should be in ready state
+
+  10) Run this in two of the worker nodes to rename the nodes
+      kubectl label node <node-name>  node-role.kubernetes.io/worker=worker for both worker nodes ( replace ip adrerss name by running kubectl get nodes command into <node-name> for both worker nodes )
+ 
+   Run all these commands in master node
+
+  11) Run This command to install network plugins
+         kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
+
+ 				To verify ---  kubectl get pods -n kube-system
+
+
+  12) Run This command to install metrics server
+    kubectl apply -f https://github.com/kubernetes-sigs/metrics-       			server/releases/latest/download/components.yaml
+
+  13) Run this command to verify metrics are showing
+ 			kubectl get pods -n kube-system
+
+         kubectl top nodes
+
+  14) Go into to this directory /kubeadm-scripts/manifests and run
+         cd .
+         cd /kubeadm-scripts/manifests
+         kubectl apply -f sample-app.yaml  and wait for sometime and run below command
+         kubectl get pods once pods are in run state access the master public ip address with public-ip:32000
+---
+ 
+
+replace this code to the master.sh
+
+#!/bin/bash
+#
+# Setup for Control Plane (Master) servers
+
+set -euxo pipefail
+
+# If you need public access to API server using the servers Public IP address, change PUBLIC_IP_ACCESS to true.
+
+PUBLIC_IP_ACCESS="false"
+NODENAME=$(hostname -s)
+POD_CIDR="192.168.0.0/16"
+
+# Function to get the default network interface
+get_default_interface() {
+    ip route | grep default | awk '{print $5}'
+}
+
+# Get the default network interface
+DEFAULT_INTERFACE=$(get_default_interface)
+
+# Pull required images
+sudo kubeadm config images pull
+
+# Initialize kubeadm based on PUBLIC_IP_ACCESS
+if [[ "$PUBLIC_IP_ACCESS" == "false" ]]; then
+
+    MASTER_PRIVATE_IP=$(ip addr show $DEFAULT_INTERFACE | awk '/inet / {print $2}' | cut -d/ -f1)
+    sudo kubeadm init --apiserver-advertise-address="$MASTER_PRIVATE_IP" --apiserver-cert-extra-sans="$MASTER_PRIVATE_IP" --pod-network-cidr="$POD_CIDR" --node-name "$NODENAME" --ignore-preflight-errors Swap
+
+elif [[ "$PUBLIC_IP_ACCESS" == "true" ]]; then
+
+    MASTER_PUBLIC_IP=$(curl -s ifconfig.me)
+    sudo kubeadm init --control-plane-endpoint="$MASTER_PUBLIC_IP" --apiserver-cert-extra-sans="$MASTER_PUBLIC_IP" --pod-network-cidr="$POD_CIDR" --node-name "$NODENAME" --ignore-preflight-errors Swap
+
+else
+    echo "Error: PUBLIC_IP_ACCESS has an invalid value: $PUBLIC_IP_ACCESS"
+    exit 1
+fi
+
+# Configure kubeconfig
+mkdir -p "$HOME"/.kube
+sudo cp -i /etc/kubernetes/admin.conf "$HOME"/.kube/config
+sudo chown "$(id -u)":"$(id -g)" "$HOME"/.kube/config
+
+# Install Calico Network Plugin
+kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
+
+
+
+
+
+
+
+
+
+
+
+
+1.sudo apt update
+2.sudo apt-get install -y apt-transport-https
+3.sudo -i
+4.sudo curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | apt-key add
+5.echo 'deb http://apt.kubernetes.io/ kubernetes-xenial main' > /etc/apt/sources.list.d/kubernetes.list
+6. sudo apt update
+7.sudo apt-get install -y docker.io
+8.sudo systemctl start docker
+9.sudo systemctl enable docker.service
+10.sudo systemctl enable docker.service
+11.sudo apt-get install -y kubelet kubeadm kubectl kubernetes-cni
+
+Take the image of k8 master and the shot of image can be runned as 2 instance node1 and node 2
+
+in master run
+
+12.sudo systemctl start docker
+13.sudo systemctl enable docker.service
+14.kubeadm init (kernel fails run this command**$modprobe br_netfilter**) in master node
+   error1 :if cgroup native is not allowed create a json in /etc/docker and name as daemon and add the exec command as below
+ 	      {
+ 		"exec-opts":["native.cgroupdriver=systemd"]
+ 	      }
+ 	systemctl daemon-reload
+ 	systemctl restart docker
+ 	systemctl restart kubelet
+    error2: If kublet is running delete files and check fr port and if running kill it
+ 	lsof -i : port number
+ 	kill -9 port's pid
+exit from root to setup kube controller kubectl
+15. mkdir -p "$HOME"/.kube +=> ls -a
+16. sudo cp -i /etc/kubernetes/admin.conf "$HOME"/.kube/config
+17. sudo chown "$(id -u)":"$(id -g)" "$HOME"/.kube/config
+18. cat config
+19 check for all k8 componnets $ crictl ps
+20 kubectl get nodes
+
+install cni computer network inreface

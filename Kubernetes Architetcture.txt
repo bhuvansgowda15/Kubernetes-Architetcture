@@ -1,0 +1,62 @@
+
+
+================================================components or architetcure of k8===========================================================
+	
+	k8s architetcure differs from master and worker node instances 
+
+1.Master node 
+	There are 5 K8's components 
+	* API server
+		- It is the main management point of the cluster.It is known as brain of K8, 
+		- Directly connects and controls all other components of master and work node through API Server and no other components will communicate directly with other than API server.
+		- If api server is down then the cluster is down .
+		- Only API server can access the ectd data 
+		- API server authorize and authenticate the sched to sechedule the pod 
+		- All Cluster request are authorize and authenticate in API server 
+		- It has watch mechanism and observes the changes in cluster or in container or cinfiguration changes made
+	* etcd
+	* scheduler
+	* controller manager
+	* cloud controller manager
+	  
+2.Worker node
+	*Kubelet
+		- It is an agent that runs each and every worker node and always watches the API server for POD related changes running in its worker Node.
+		- Kubelet always make sure that the assigned PODs to it work node is running and 
+		- kubelet is the one which communicates with containerisation tool (docker daemon) through docker API (CRI).
+		- Work of Kubelet is to create and run the PODS , always reports the status of the worker node and each POD to API server (use cAdvisor tool)
+		- Kubelet is the one which runs probes.
+		
+	*Kube Proxy (Kube service Proxy)
+		- It runs on each an every worker node and is responsible for watches API server for network/service configuration related changes
+		- Based onm the configuration service proxy manages the entire network /service of wokrer node.
+	
+	*CRI (Container Runtime Interface)
+		- It is an API standard in Kubernetes (K8s) that allows the kubelet (the agent running on each node) to communicate with various container runtimes
+		- This component initially identifies the container technology and connects it to kubelet
+		
+	*POD's
+		- It is the smallest deployable object in K8's.
+		- Pod's shoul contain atleast one container and can have n number of conatiner's
+		- If pod conatins contains more than 1 container in it then all container shares the same memory assigned to that POD.
+		-  Pods act as a wrapper around one or more application containers (such as Docker containers), providing a shared execution environment, including networking and storage resources. 
+		
+================================================YAML FileConfiguration====================================================================
+
+1.YAML File 
+	- File Type .yml or .yaml
+	- YAML file will contain the key value pairs where key is fixed and assigned by the tool and value is user defined configuration.
+	- Values support multiple data type i.e string, boolean, Integer, array, char, list, dictionary.
+	
+	Example:
+		
+		name:bhuvan		
+		hobbies:["driving","coding"]              Note- This is declaring in array format 
+		
+				or 
+				
+		name:bhuvan 
+		hobbies:
+			- driving
+			- coding							   Note- This is declaring in list format 
+			

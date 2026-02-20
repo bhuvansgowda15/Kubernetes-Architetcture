@@ -1,0 +1,1 @@
+kubeadm join 172.31.12.186:6443 --token 6m09w6.26b55ty1zb1qy5dm --discovery-token-ca-cert-hash sha256:5e322949bcd0787aec6de58adc965a82485b760f198f846dff037489145494ae
